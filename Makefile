@@ -1,6 +1,6 @@
 CC = gcc
-CLINKS = -mbmi2 -lm
-CFLAGS = -Wall -Wextra -g -O3 -Iinclude -march=native -flto -std=c23
+CLINKS = -lm
+CFLAGS = -Wall -Wextra -g -O3 -Iinclude -flto -std=c23
 
 sources = $(wildcard src/*.c)
 objects = $(patsubst src/%.c,build/%.o,$(sources))
@@ -10,7 +10,6 @@ executable = pike
 
 all: $(executable)
 
-debug: CFLAGS = -Wall -Wextra -g -O3 -Iinclude -std=c23
 debug: clean $(executable)
 
 $(executable): $(objects)

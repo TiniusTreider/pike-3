@@ -151,7 +151,26 @@ void position_function(p_engine engine) {
         } else if (strcmp(token, "kiwipete") == 0) {
                 set_board(engine->board, KIWIPETE_FEN);
         } else if (strcmp(token, "fen") == 0) {
-                // TODO: get fen
+                char fen[256] = "";
+                for (int i = 0; i < 6; i++)
+                {
+                        token = p_strtok_r(NULL, DELIM, &engine->parsing_ptr);
+                        if (token == NULL) {
+                                LOG("position_function received truncated fen");
+                                return;
+                        }
+                        if (strcmp(token, "moves") == 0) {
+                                LOG("position_function received truncated fen");
+                                return;
+                        }
+
+                        strcat(fen, token);
+                        if (i != 5) {
+                                strcat(fen, " ");
+                        }
+                }
+
+                set_board(engine->board, fen);
         } else {
                 LOG("position_function received unrecognized input");
                 unlock_mutex(&engine->lock);
