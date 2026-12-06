@@ -3,7 +3,12 @@
 
 #ifdef _WIN32
 
-#error windows support unfinished // TODO: windows support
+#include <windows.h>
+#include <process.h>
+
+typedef HANDLE p_thread;
+typedef CRITICAL_SECTION p_mutex;
+typedef HANDLE p_semaphore;
 
 #else
 
