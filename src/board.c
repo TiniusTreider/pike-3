@@ -5,6 +5,7 @@
 #include "log.h"
 #include "wrappers.h"
 
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -225,4 +226,128 @@ p_move parse_move(p_board board, char *string) // TODO
         (void)string;
         return NULL_MOVE;
 }
+
+bool is_move_legal(p_board board, p_move move) // TODO
+{
+        LOG("is_move_legal (stub)");
+
+        (void)board;
+        (void)move;
+
+        return true;
+}
+
+static const char *piece_strings[6] = { "♟ ", "♞ ", "♝ ", "♜ ", "♛ ", "♚ " };
+
+#define LIGHT_SQUARE "\033[48;5;179m"
+#define DARK_SQUARE "\033[48;5;130m"
+#define LIGHT_PIECE "\033[38;5;253m"
+#define DARK_PIECE "\033[38;5;234m"
+
+static inline void draw_square(p_piece piece, p_color square_color)
+{
+        square_color == WHITE ? printf(LIGHT_SQUARE) : printf(DARK_SQUARE);
+        COLOR_OF(piece) == WHITE ? printf(LIGHT_PIECE) : printf(DARK_PIECE);
+
+        if (piece == EMPTY) {
+                printf("  \033[0m");
+                return;
+        }
+
+        printf("%s\033[0m", piece_strings[PIECE_OF(piece)]);
+}
+
+static const char piece_characters[12] = { 'P', 'N', 'B', 'R', 'Q', 'K', 'p', 'n', 'b', 'r', 'q', 'k' };
+
+static inline void get_fen(p_board board, char *fen)
+{
+        fen[0] = '\0';
+
+        bool is_empty = false;
+        size_t empty_count = 0;
+        for (p_square s = 0; s < 64; s++)
+        {
+                const p_square square = invert_square(s);
+                const p_piece piece = board->mailbox[square];
+
+                if (piece == EMPTY) {
+                        is_empty = true;
+                        empty_count++;
+                } else {
+                        if (is_empty) {
+                                sprintf(fen + strlen(fen), "%zu", empty_count);
+                                is_empty = false;
+                                empty_count = 0;
+                        }
+                        sprintf(fen + strlen(fen), "%c", piece_characters[piece]);
+                }
+
+                if (s % 8 == 7) {
+                        if (is_empty) {
+                                sprintf(fen + strlen(fen), "%zu", empty_count);
+                                is_empty = false;
+                                empty_count = 0;
+                        }
+                        if (s != 63) {
+                                sprintf(fen + strlen(fen), "/");
+                        }
+                }
+        }
+
+        if (board->stm == WHITE) {
+                sprintf(fen + strlen(fen), " w ");
+        } else {
+                sprintf(fen + strlen(fen), " b ");
+        }
+
+        if (board->castling_rights & RIGHTS_BK) {
+                sprintf(fen + strlen(fen), "K");
+        }
+        if (board->castling_rights & RIGHTS_BK) {
+                sprintf(fen + strlen(fen), "Q");
+        }
+        if (board->castling_rights & RIGHTS_BK) {
+                sprintf(fen + strlen(fen), "k");
+        }
+        if (board->castling_rights & RIGHTS_BK) {
+                sprintf(fen + strlen(fen), "q");
+        }
+
+        if (board->eps == NO_SQUARE) {
+                sprintf(fen + strlen(fen), " - ");
+        } else {
+                sprintf(fen + strlen(fen), " %c%c ", '1' + FILE_OF(board->eps), 'a' + RANK_OF(board->eps));
+        }
+
+        sprintf(fen + strlen(fen), "%zu %zu", board->halfmoves, board->fullmoves);
+}
+
+void draw_board(p_board board)
+{
+        for (p_square s = 0; s < 64; s++)
+        {
+                if (s % 8 == 0) {
+                        printf("%d ", 8 - s / 8);
+                }
+
+                const p_square square = invert_square(s);
+                draw_square(board->mailbox[square], SQUARE_COLOR(square));
+
+                if (s % 8 == 7) {
+                        printf("\n");
+                }
+        }
+        if (board->stm == WHITE) {
+                printf("WM");
+        } else {
+                printf("BM");
+        }
+        printf(" A B C D E F G H\n");
+
+        char fen[256] = "";
+        get_fen(board, fen);
+        printf("FEN: %s\n", fen);
+}
+
+
 

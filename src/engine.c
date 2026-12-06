@@ -2,6 +2,7 @@
 #include "engine-struct.h"
 #include "memory.h"
 #include "log.h"
+#include "search.h"
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -15,10 +16,12 @@ p_engine init_engine(void)
         engine->options.Hash = HASH_DEFAULT;
         engine->options.Move_Overhead = MOVE_OVERHEAD_DEFAULT;
 
-        engine->board = init_board();
         init_mutex(&engine->lock);
+        engine->board = init_board();
         init_semaphore(&engine->task);
-        // TODO: engine info
+        engine->info.stop = false;
+        engine->info.kill = false;
+        init_thread(&engine->worker, search_pool, (void*)engine);
 
         return engine;
 }
@@ -27,7 +30,10 @@ void clean_engine(p_engine engine)
 {
         LOG("init_engine");
 
+        clean_thread(&engine->worker);
+        clean_semaphore(&engine->task);
         clean_board(engine->board);
+        clean_mutex(&engine->lock);
 
         free(engine);
 }

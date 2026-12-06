@@ -157,10 +157,12 @@ void position_function(p_engine engine) {
                         token = p_strtok_r(NULL, DELIM, &engine->parsing_ptr);
                         if (token == NULL) {
                                 LOG("position_function received truncated fen");
+                                unlock_mutex(&engine->lock);
                                 return;
                         }
                         if (strcmp(token, "moves") == 0) {
                                 LOG("position_function received truncated fen");
+                                unlock_mutex(&engine->lock);
                                 return;
                         }
 
@@ -191,6 +193,11 @@ void position_function(p_engine engine) {
         while ((token = p_strtok_r(NULL, DELIM, &engine->parsing_ptr)) != NULL)
         {
                 const p_move move = parse_move(engine->board, token);
+                if (!is_move_legal(engine->board, move)) {
+                        LOG("position_function received illegal move");
+                        unlock_mutex(&engine->lock);
+                        return;
+                }
 
                 (void)make_move(engine->board, move);
         }
@@ -203,6 +210,8 @@ void go_function(p_engine engine) { // TODO
 
         const char *token = p_strtok_r(NULL, DELIM, &engine->parsing_ptr);
         (void)token;
+
+        post_semaphore(&engine->task);
 }
 
 void stop_function(p_engine engine) { // TODO
@@ -221,10 +230,20 @@ void quit_function(p_engine engine) {
         LOG("quit_function");
 
         stop_function(engine);
-        engine->should_quit = true;
+
+        post_semaphore(&engine->task);
+        engine->info.kill = true;
 }
 
-#define COMMANDS X(uci) X(debug) X(isready) X(setoption) X(register) X(ucinewgame) X(position) X(go) X(stop) X(ponderhit) X(quit)
+void d_function(p_engine engine) {
+        lock_mutex(&engine->lock);
+
+        draw_board(engine->board);
+
+        unlock_mutex(&engine->lock);
+}
+
+#define COMMANDS X(uci) X(debug) X(isready) X(setoption) X(register) X(ucinewgame) X(position) X(go) X(stop) X(ponderhit) X(quit) X(d)
 
 static const struct { char *string; void (*function)(p_engine engine); } functions[] = {
 
@@ -244,8 +263,7 @@ void uci(p_engine engine)
 
         char string[UCI_BUFFER_SIZE] = "";
 
-        engine->should_quit = false;
-        while (!engine->should_quit)
+        while (!engine->info.kill)
         {
                 if (fgets(string, UCI_BUFFER_SIZE, stdin) == NULL) {
                         LOG("uci reached EOF");
@@ -257,8 +275,8 @@ void uci(p_engine engine)
                 for (size_t i = 0; i < ELEMENTS_OF(functions); i++)
                 {
                         if (strcmp(token, functions[i].string) == 0) {
-                                functions[i].function(engine);
                                 LOG("uci found token match");
+                                functions[i].function(engine);
                                 goto uci_command_end;
                         }
                 }

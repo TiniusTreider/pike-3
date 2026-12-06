@@ -15,6 +15,13 @@ typedef enum {
         PAWN, KNIGHT, BISHOP, ROOK, QUEEN, KING
 } p_piece_type;
 
+#define PIECE_OF(PIECE) ((PIECE) % 6)
+#define COLOR_OF(PIECE) ((PIECE) / 6)
+
+#define FILE_OF(SQUARE) ((SQUARE) % 8)
+#define RANK_OF(SQUARE) ((SQUARE) / 8)
+#define SQUARE_COLOR(SQUARE) ((FILE_OF(SQUARE) + RANK_OF(SQUARE)) % 2)
+
 typedef uint64_t p_bitboard;
 
 #define RIGHTS_WK 0b00000001

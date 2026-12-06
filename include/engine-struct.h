@@ -11,23 +11,27 @@
 #define MOVE_OVERHEAD_DEFAULT 10
 #define MOVE_OVERHEAD_MAX 5000
 
+#include <stdatomic.h>
+
 typedef struct {
         size_t Hash;
         size_t Move_Overhead;
 } p_engine_options;
 
 typedef struct {
+        atomic_bool stop;
+        atomic_bool kill;
 } p_engine_info;
 
 struct p_engine_struct {
         p_engine_options options;
 
-        p_board board;
         p_mutex lock;
+        p_board board;
         p_semaphore task;
         p_engine_info info;
+        p_thread worker;
 
-        bool should_quit;
         char *parsing_ptr;
 };
 
