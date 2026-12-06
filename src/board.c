@@ -1,0 +1,228 @@
+#include "board.h"
+#include "board-struct.h"
+#include "memory.h"
+#include "helpers.h"
+#include "log.h"
+#include "wrappers.h"
+
+#include <stdlib.h>
+#include <string.h>
+
+p_board init_board(void)
+{
+        LOG("init_board");
+
+        p_board board = p_malloc(sizeof(struct p_board_struct));
+
+        set_board(board, STARTPOS_FEN);
+
+        return board;
+}
+
+void set_board(p_board board, char *fen)
+{
+        LOG("init_board");
+
+        if (board == NULL) {
+                LOG("set_board received NULL board");
+                return;
+        }
+        if (fen == NULL) {
+                LOG("set_board received NULL fen");
+                return;
+        }
+
+        char fen_copy[256];
+        const size_t fen_length = strlen(fen);
+        if (fen_length + 1 > sizeof(fen_copy)) {
+                LOG("set_board received fen over max length");
+                return;
+        }
+        memcpy(fen_copy, fen, fen_length + 1);
+
+        char *strtok_ptr;
+
+        const char *segment_1 = p_strtok_r(fen_copy, " ", &strtok_ptr); // Piece placement
+        if (segment_1 == NULL) {
+                LOG("set_board received fen with a missing first segment");
+                return;
+        }
+        const size_t segment_1_length = strlen(segment_1);
+
+        for (p_square s = 0; s < 64; s++)
+        {
+                board->mailbox[s] = EMPTY;
+        }
+        for (size_t i = 0; i < 12; i++)
+        {
+                board->bitboards[i] = 0ULL;
+        }
+
+        size_t index = 0;
+        for (p_square s = 0; s < 64; s++)
+        {
+
+segment_1_loop:
+
+                if (index >= segment_1_length) {
+                        LOG("set_board received fen with too long first segment");
+                        return;
+                }
+
+                p_piece piece;
+                const char letter = segment_1[index++];
+                switch (letter) {
+                        case 'P': piece = W_PAWN; break;
+                        case 'N': piece = W_KNIGHT; break;
+                        case 'B': piece = W_BISHOP; break;
+                        case 'R': piece = W_ROOK; break;
+                        case 'Q': piece = W_QUEEN; break;
+                        case 'K': piece = W_KING; break;
+                        case 'p': piece = B_PAWN; break;
+                        case 'n': piece = B_KNIGHT; break;
+                        case 'b': piece = B_BISHOP; break;
+                        case 'r': piece = B_ROOK; break;
+                        case 'q': piece = B_QUEEN; break;
+                        case 'k': piece = B_KING; break;
+
+                        case '/': goto segment_1_loop;
+                        case '\0': LOG("set_board received fen with a truncated first segment"); return;
+
+                        default: {
+                                if (letter >= '1' && letter <= '8') {
+                                        s += letter - '1';
+                                        continue;
+                                } else {
+                                        LOG("set_board received fen with an unrecognized character in first segment");
+                                        return;
+                                }
+                        }
+                }
+
+                board->mailbox[invert_square(s)] = piece;
+                BITBOARD_ADD_BIT(board->bitboards[piece], invert_square(s));
+        }
+
+        const char *segment_2 = p_strtok_r(NULL, " ", &strtok_ptr); // Side to move
+        if (segment_2 == NULL) {
+                LOG("set_board received fen with a missing second segment");
+                return;
+        }
+
+        const char letter = segment_2[0];
+        if (letter == 'w') {
+                board->stm = WHITE;
+        } else if (letter == 'b') {
+                board->stm = BLACK;
+        } else {
+                LOG("set_board received fen witha an unrecognized second segment");
+                return;
+        }
+
+        const char *segment_3 = p_strtok_r(NULL, " ", &strtok_ptr); // Castling rights
+        if (segment_3 == NULL) {
+                LOG("set_board received fen with a missing third segment");
+                return;
+        }
+        const size_t segment_3_length = strlen(segment_3);
+
+        board->castling_rights = 0;
+
+        for (size_t i = 0; i < MIN(4, segment_3_length); i++) {
+                switch (segment_3[i]) {
+                        case 'k': board->castling_rights |= RIGHTS_BK; break;
+                        case 'q': board->castling_rights |= RIGHTS_BQ; break;
+                        case 'K': board->castling_rights |= RIGHTS_WK; break;
+                        case 'Q': board->castling_rights |= RIGHTS_WQ; break;
+
+                        case '\0': goto segment_4;
+
+                        default: LOG("set_board received fen with an unrecognized character in third segment"); return;
+                }
+        }
+
+segment_4:
+
+        const char *segment_4 = p_strtok_r(NULL, " ", &strtok_ptr); // EP square
+        if (segment_4 == NULL) {
+                LOG("set_board received fen with a missing fourth segment");
+                return;
+        }
+
+        if (segment_4[0] == '-') {
+                board->eps = NO_SQUARE;
+        } else {
+                if (strlen(segment_4) < 2) {
+                        LOG("set_board received fen with a truncated fourth segment");
+                        return;
+                }
+
+                const p_square file = segment_4[0] - 'a';
+                const p_square rank = segment_4[1] - '1';
+                if (file > 7 || rank > 7) {
+                        LOG("set_board received fen with an unrecognized character in fourth segment");
+                        return;
+                }
+                board->eps = file_rank_square(file, rank);
+        }
+
+        const char *segment_5 = p_strtok_r(NULL, " ", &strtok_ptr); // Halfmove clock
+        if (segment_5 == NULL) {
+                LOG("set_board received fen with a missing fifth segment");
+                return;
+        }
+
+        char *endptr;
+        board->halfmoves = strtoull(segment_5, &endptr, 10);
+        if (endptr == segment_5) {
+                LOG("set_board received fen with an unrecognized fifth segment");
+                return;
+        }
+
+        const char *segment_6 = p_strtok_r(NULL, " ", &strtok_ptr); // Fullmove counter
+        if (segment_6 == NULL) {
+                LOG("set_board received fen with a missing sixth segment");
+                return;
+        }
+
+        board->fullmoves = strtoull(segment_6, &endptr, 10);
+        if (endptr == segment_6) {
+                LOG("set_board received fen with an unrecognized sixth segment");
+                return;
+        }
+}
+
+void clean_board(p_board board)
+{
+        LOG("clean_board");
+
+        free(board);
+}
+
+p_unmake make_move(p_board board, p_move move) // TODO
+{
+        LOG("make_move (stub)");
+
+        (void)board;
+        (void)move;
+        return (p_unmake){ 0 };
+}
+
+void unmake_move(p_board board, p_move move, p_unmake data) // TODO
+{
+        LOG("unmake_move (stub)");
+
+        (void)board;
+        (void)move;
+        (void)data;
+}
+
+p_move parse_move(p_board board, char *string) // TODO
+{
+        LOG("parse_move (stub)");
+
+        (void)board;
+        (void)string;
+        return NULL_MOVE;
+}
+
