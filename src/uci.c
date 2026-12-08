@@ -18,9 +18,9 @@ void uci_function(p_engine engine) {
         (void)engine;
 
         SEND("id name Pike 3.0\nid author Tinius Treider");
-        fprintf(stderr, "option name Hash type spin default %d min %d max %d\n", HASH_DEFAULT, HASH_MIN, HASH_MAX);
-        fprintf(stderr, "option name Clear Hash type button\n");
-        fprintf(stderr, "option name Move Overhead type spin default %d min %d max %d\n", MOVE_OVERHEAD_DEFAULT, MOVE_OVERHEAD_MIN, MOVE_OVERHEAD_MAX);
+        fprintf(stdout, "option name Hash type spin default %d min %d max %d\n", HASH_DEFAULT, HASH_MIN, HASH_MAX);
+        fprintf(stdout, "option name Clear Hash type button\n");
+        fprintf(stdout, "option name Move Overhead type spin default %d min %d max %d\n", MOVE_OVERHEAD_DEFAULT, MOVE_OVERHEAD_MIN, MOVE_OVERHEAD_MAX);
         SEND("uciok");
 }
 
