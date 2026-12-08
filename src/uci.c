@@ -222,6 +222,13 @@ void position_function(p_engine engine) {
 
 #undef X
 
+void go_movestogo_function(p_engine engine)
+{
+        LOG("go_movestogo_function (unsupported)");
+
+        (void)engine;
+}
+
 void go_ponder_function(p_engine engine)
 {
         LOG("go_ponder_function");
@@ -244,6 +251,8 @@ static const struct { char *string; void (*function)(p_engine engine); } go_func
 
 #undef X
 
+        { "mate", go_depth_function },
+        { "movestogo", go_movestogo_function },
         { "ponder", go_ponder_function },
         { "infinite", go_infinite_function }
 };
