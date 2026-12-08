@@ -10,11 +10,6 @@
 #include <stdlib.h>
 #include <string.h>
 
-void option_function(char *name, char *type)
-{
-        fprintf(stdout, "option name %s type %s\n", name, type);
-}
-
 #define SEND(MESSAGE) do { fprintf(stdout, MESSAGE "\n"); } while (0)
 
 void uci_function(p_engine engine) {
@@ -23,9 +18,9 @@ void uci_function(p_engine engine) {
         (void)engine;
 
         SEND("id name Pike 3.0\nid author Tinius Treider");
-        option_function("Hash", "spin default 16 min 1 max 4096");
-        option_function("Clear Hash", "button");
-        option_function("Move Overhead", "spin default 10 min 0 max 10000");
+        fprintf(stderr, "option name Hash type spin default %d min %d max %d\n", HASH_DEFAULT, HASH_MIN, HASH_MAX);
+        fprintf(stderr, "option name Clear Hash type button\n");
+        fprintf(stderr, "option name Move Overhead type spin default %d min %d max %d\n", MOVE_OVERHEAD_DEFAULT, MOVE_OVERHEAD_MIN, MOVE_OVERHEAD_MAX);
         SEND("uciok");
 }
 
@@ -43,7 +38,7 @@ void isready_function(p_engine engine) {
         SEND("readyok");
 }
 
-#define DELIM " \r\n"
+#define DELIM " \t\r\n"
 
 #define ADVANCE_TOKEN() do { \
         token = p_strtok_r(NULL, DELIM, &engine->parsing_ptr); \
@@ -81,6 +76,7 @@ void setoption_function(p_engine engine) {
                 const size_t hash = strtoull(token, &endptr, 0);
                 if (endptr == token || hash < HASH_MIN || hash > HASH_MAX) {
                         LOG("setoption_function received unrecognized value for option Hash");
+                        return;
                 }
 
                 engine->options.Hash = hash;
@@ -91,7 +87,7 @@ void setoption_function(p_engine engine) {
                         return;
                 }
 
-                // TODO: clear hash
+                // TODO: clear TT
         } else if (strcmp(token, "Move") == 0) {
                 ADVANCE_TOKEN();
                 if (strcmp(token, "Overhead") != 0) {
@@ -205,25 +201,106 @@ void position_function(p_engine engine) {
         unlock_mutex(&engine->lock);
 }
 
-void go_function(p_engine engine) { // TODO
-        LOG("go_function (stub)");
+#define GO_SPIN_COMMANDS X(wtime) X(btime) X(winc) X(binc) X(depth) X(nodes) X(movetime) // movestogo is ignored and mate is interpreted as depth, ponder and infinite are bools
+
+#define X(COMMAND) void go_##COMMAND##_function(p_engine engine) \
+{ \
+        LOG("go_" #COMMAND); \
+        const char *token = p_strtok_r(NULL, DELIM, &engine->parsing_ptr); \
+        if (token == NULL) { \
+                LOG("go_" #COMMAND " did not receive an argument"); \
+                return; \
+        } \
+        char *endptr; \
+        engine->info.COMMAND = strtoull(token, &endptr, 0); \
+        if (endptr == token) { \
+                LOG("go_" #COMMAND " received unrecognized argument"); \
+        } \
+}
+
+        GO_SPIN_COMMANDS
+
+#undef X
+
+void go_ponder_function(p_engine engine)
+{
+        LOG("go_ponder_function");
+
+        engine->info.ponder = true;
+}
+
+void go_infinite_function(p_engine engine)
+{
+        LOG("go_infinite_function");
+
+        engine->info.infinite = true;
+}
+
+static const struct { char *string; void (*function)(p_engine engine); } go_functions[] = {
+
+#define X(COMMAND) { #COMMAND, go_##COMMAND##_function },
+
+        GO_SPIN_COMMANDS
+
+#undef X
+
+        { "ponder", go_ponder_function },
+        { "infinite", go_infinite_function }
+};
+
+void go_function(p_engine engine) {
+        LOG("go_function");
+
+        lock_mutex(&engine->lock);
+
+        engine->info.ponder = false;
+        engine->info.infinite = false;
+
+#define X(COMMAND) engine->info.COMMAND = 0;
+
+        GO_SPIN_COMMANDS
+
+#undef X
 
         const char *token = p_strtok_r(NULL, DELIM, &engine->parsing_ptr);
-        (void)token;
+        if (token == NULL) {
+                LOG("go_function received truncated data; interpreting as \"go infinite\"");
+                engine->info.infinite = true;
+                goto go_function_cleanup;
+        }
+        do {
+                for (size_t i = 0; i < ELEMENTS_OF(go_functions); i++) {
+                        if (strcmp(go_functions[i].string, token) == 0) {
+                                LOG("go_function found token match");
+                                go_functions[i].function(engine);
+                                goto go_function_end;
+                        }
+                }
+                LOG("go_function did not find token match");
+
+go_function_end:
+
+        } while ((token = p_strtok_r(NULL, DELIM, &engine->parsing_ptr)) != NULL);
+
+go_function_cleanup:
+
+        unlock_mutex(&engine->lock);
 
         post_semaphore(&engine->task);
 }
 
-void stop_function(p_engine engine) { // TODO
-        LOG("stop_function (stub)");
+void stop_function(p_engine engine) {
+        LOG("stop_function");
 
         (void)engine;
+
+        engine->info.stop = true;
 }
 
-void ponderhit_function(p_engine engine) { // TODO
-        LOG("ponderhit_function (stub)");
+void ponderhit_function(p_engine engine) {
+        LOG("ponderhit_function");
 
-        (void)engine;
+        engine->info.ponderhit = true;
 }
 
 void quit_function(p_engine engine) {
@@ -271,7 +348,11 @@ void uci(p_engine engine)
                 }
                 LOG("uci recieved command");
 
-                char *token = p_strtok_r(string, " \r\n", &engine->parsing_ptr);
+                char *token = p_strtok_r(string, DELIM, &engine->parsing_ptr);
+                if (token == NULL) {
+                        LOG("uci received blank line");
+                        continue;
+                }
                 for (size_t i = 0; i < ELEMENTS_OF(functions); i++)
                 {
                         if (strcmp(token, functions[i].string) == 0) {

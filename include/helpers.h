@@ -6,7 +6,7 @@
 #define MAX(A, B) ((A) > (B) ? (A) : (B))
 #define MIN(A, B) ((A) < (B) ? (A) : (B))
 
-#define ELEMENTS_OF(ARRAY) (sizeof(ARRAY) / sizeof(typeof(ARRAY[0])))
+#define ELEMENTS_OF(ARRAY) (sizeof(ARRAY) / sizeof(ARRAY[0]))
 
 #define BITBOARD_ADD_BIT(BITBOARD, BIT) do { BITBOARD |= 1ULL << BIT; } while (0)
 

@@ -20,6 +20,8 @@ p_board init_board(void)
         return board;
 }
 
+#define DELIM " \t\r\n"
+
 void set_board(p_board board, char *fen)
 {
         LOG("init_board");
@@ -43,7 +45,7 @@ void set_board(p_board board, char *fen)
 
         char *strtok_ptr;
 
-        const char *segment_1 = p_strtok_r(fen_copy, " ", &strtok_ptr); // Piece placement
+        const char *segment_1 = p_strtok_r(fen_copy, DELIM, &strtok_ptr); // Piece placement
         if (segment_1 == NULL) {
                 LOG("set_board received fen with a missing first segment");
                 return;
@@ -104,7 +106,7 @@ segment_1_loop:
                 BITBOARD_ADD_BIT(board->bitboards[piece], invert_square(s));
         }
 
-        const char *segment_2 = p_strtok_r(NULL, " ", &strtok_ptr); // Side to move
+        const char *segment_2 = p_strtok_r(NULL, DELIM, &strtok_ptr); // Side to move
         if (segment_2 == NULL) {
                 LOG("set_board received fen with a missing second segment");
                 return;
@@ -120,7 +122,7 @@ segment_1_loop:
                 return;
         }
 
-        const char *segment_3 = p_strtok_r(NULL, " ", &strtok_ptr); // Castling rights
+        const char *segment_3 = p_strtok_r(NULL, DELIM, &strtok_ptr); // Castling rights
         if (segment_3 == NULL) {
                 LOG("set_board received fen with a missing third segment");
                 return;
@@ -144,7 +146,7 @@ segment_1_loop:
 
 segment_4:
 
-        const char *segment_4 = p_strtok_r(NULL, " ", &strtok_ptr); // EP square
+        const char *segment_4 = p_strtok_r(NULL, DELIM, &strtok_ptr); // EP square
         if (segment_4 == NULL) {
                 LOG("set_board received fen with a missing fourth segment");
                 return;
@@ -167,7 +169,7 @@ segment_4:
                 board->eps = file_rank_square(file, rank);
         }
 
-        const char *segment_5 = p_strtok_r(NULL, " ", &strtok_ptr); // Halfmove clock
+        const char *segment_5 = p_strtok_r(NULL, DELIM, &strtok_ptr); // Halfmove clock
         if (segment_5 == NULL) {
                 LOG("set_board received fen with a missing fifth segment");
                 return;
@@ -180,7 +182,7 @@ segment_4:
                 return;
         }
 
-        const char *segment_6 = p_strtok_r(NULL, " ", &strtok_ptr); // Fullmove counter
+        const char *segment_6 = p_strtok_r(NULL, DELIM, &strtok_ptr); // Fullmove counter
         if (segment_6 == NULL) {
                 LOG("set_board received fen with a missing sixth segment");
                 return;

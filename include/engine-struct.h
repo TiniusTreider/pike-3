@@ -8,6 +8,7 @@
 #define HASH_DEFAULT 16
 #define HASH_MAX 4096
 
+#define MOVE_OVERHEAD_MIN 0
 #define MOVE_OVERHEAD_DEFAULT 10
 #define MOVE_OVERHEAD_MAX 5000
 
@@ -21,6 +22,18 @@ typedef struct {
 typedef struct {
         atomic_bool stop;
         atomic_bool kill;
+
+        bool ponder;
+        bool infinite;
+        size_t wtime;
+        size_t btime;
+        size_t winc;
+        size_t binc;
+        size_t depth;
+        size_t nodes;
+        size_t movetime;
+
+        atomic_bool ponderhit;
 } p_engine_info;
 
 struct p_engine_struct {

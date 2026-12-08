@@ -26,13 +26,13 @@ void *p_realloc(void *data, size_t size)
         LOG("p_realloc");
 
         if (data == NULL) {
-                LOG("p_realloc received NULL data, fallling back to p_malloc");
+                LOG("p_realloc received NULL data; fallling back to p_malloc");
                 return p_malloc(size);
         }
 
         if (size == 0) {
                 free(data);
-                LOG("p_realloc received 0 size, falling back to free");
+                LOG("p_realloc received 0 size; falling back to free");
                 return NULL;
         }
 
