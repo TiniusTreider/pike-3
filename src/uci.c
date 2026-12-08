@@ -231,8 +231,8 @@ void quit_function(p_engine engine) {
 
         stop_function(engine);
 
-        post_semaphore(&engine->task);
         engine->info.kill = true;
+        post_semaphore(&engine->task);
 }
 
 void d_function(p_engine engine) {
