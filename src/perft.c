@@ -45,7 +45,7 @@ void perft(p_board board, size_t depth) // TODO
         {
                 const p_unmake data = make_move(board, buffer[move]);
 
-                printf("%s: %zu\n", move_string(buffer[move], perft_recursive(board, depth - 1));
+                printf("%s: %zu\n", move_string(buffer[move]), perft_recursive(board, depth - 1));
 
                 unmake_move(board, buffer[move], data);
         }

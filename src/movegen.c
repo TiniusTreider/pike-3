@@ -7,6 +7,8 @@ size_t generate_quiet_moves(p_board board, p_move *buffer) // TODO
 
         (void)board;
         (void)buffer;
+
+        return 0;
 }
 
 size_t generate_capture_moves(p_board board, p_move *buffer) // TODO
@@ -15,5 +17,7 @@ size_t generate_capture_moves(p_board board, p_move *buffer) // TODO
 
         (void)board;
         (void)buffer;
+
+        return 0;
 }
 

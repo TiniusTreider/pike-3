@@ -276,7 +276,6 @@ static const struct { char *string; void (*function)(p_engine engine); } go_func
         { "movestogo", go_movestogo_function },
         { "ponder", go_ponder_function },
         { "infinite", go_infinite_function },
-        { "perft", go_perft_function }
 };
 
 void go_function(p_engine engine) {
@@ -306,6 +305,11 @@ void go_function(p_engine engine) {
                                 go_functions[i].function(engine);
                                 goto go_function_end;
                         }
+                }
+                if (strcmp(token, "ponder") == 0) {
+                        go_perft_function(engine);
+                        unlock_mutex(&engine->lock);
+                        return;
                 }
                 LOG("go_function did not find token match");
 
