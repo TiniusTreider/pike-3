@@ -5,6 +5,7 @@
 #include "move.h"
 #include "uci.h"
 #include "wrappers.h"
+#include "perft.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -243,6 +244,26 @@ void go_infinite_function(p_engine engine)
         engine->info.infinite = true;
 }
 
+void go_perft_function(p_engine engine)
+{
+        LOG("go_perft_function");
+
+        const char *token = p_strtok_r(NULL, DELIM, &engine->parsing_ptr);
+        if (token == NULL) {
+                LOG("go_perft_function did not receive an argument");
+                return;
+        }
+
+        char *endptr;
+        const size_t depth = strtoull(token, &endptr, 0);
+        if (endptr == token) {
+                LOG("go_perft_function received unrecognized argument");
+                return;
+        }
+
+        perft(engine->board, depth);
+}
+
 static const struct { char *string; void (*function)(p_engine engine); } go_functions[] = {
 
 #define X(COMMAND) { #COMMAND, go_##COMMAND##_function },
@@ -254,7 +275,8 @@ static const struct { char *string; void (*function)(p_engine engine); } go_func
         { "mate", go_depth_function },
         { "movestogo", go_movestogo_function },
         { "ponder", go_ponder_function },
-        { "infinite", go_infinite_function }
+        { "infinite", go_infinite_function },
+        { "perft", go_perft_function }
 };
 
 void go_function(p_engine engine) {

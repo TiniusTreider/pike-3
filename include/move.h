@@ -18,5 +18,7 @@ typedef uint16_t p_move; // [ 15-10 from ][ 9-8 flags ][ 7-6 promotion ][ 5-0 to
 
 #define NULL_MOVE 0b0000000000000000
 
+char *move_string(p_move move);
+
 #endif
 

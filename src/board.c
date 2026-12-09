@@ -261,7 +261,7 @@ static inline void draw_square(p_piece piece, p_color square_color)
 
 static const char piece_characters[12] = { 'P', 'N', 'B', 'R', 'Q', 'K', 'p', 'n', 'b', 'r', 'q', 'k' };
 
-static inline void get_fen(p_board board, char *fen)
+static inline void get_fen(p_board board, char *fen) // TODO just keep track of strlen
 {
         fen[0] = '\0';
 
