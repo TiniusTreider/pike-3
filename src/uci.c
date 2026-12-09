@@ -11,7 +11,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-#define SEND(MESSAGE) do { fprintf(stdout, MESSAGE "\n"); } while (0)
+#define SEND(MESSAGE) do { fprintf(stdout, MESSAGE "\n"); fflush(stdout); } while (0)
 
 void uci_function(p_engine engine) {
         LOG("uci_funciton");
@@ -261,7 +261,7 @@ void go_perft_function(p_engine engine)
                 return;
         }
 
-        perft(engine->board, depth);
+        perft(engine, depth);
 }
 
 static const struct { char *string; void (*function)(p_engine engine); } go_functions[] = {
@@ -306,7 +306,7 @@ void go_function(p_engine engine) {
                                 goto go_function_end;
                         }
                 }
-                if (strcmp(token, "ponder") == 0) {
+                if (strcmp(token, "perft") == 0) {
                         go_perft_function(engine);
                         unlock_mutex(&engine->lock);
                         return;

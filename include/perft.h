@@ -1,11 +1,11 @@
 #ifndef PERFT_H
 #define PERFT_H
 
-#include "board.h"
+#include "engine.h"
 
 #include <stddef.h>
 
-void perft(p_board board, size_t depth);
+void perft(p_engine engine, size_t depth);
 
 #endif
 

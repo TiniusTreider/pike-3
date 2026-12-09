@@ -1,9 +1,7 @@
 #ifndef LOG_H
 #define LOG_H
 
-#define LOGGING 1
-
-#if LOGGING
+#ifdef LOGGING
 
 #include <stdio.h>
 #define LOG(MESSAGE) do { fprintf(stderr, "LOG: " MESSAGE "\n"); } while (0)
