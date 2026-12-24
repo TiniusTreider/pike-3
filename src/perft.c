@@ -4,6 +4,7 @@
 #include "engine-struct.h"
 
 #include <stdio.h>
+#include <string.h>
 
 #define CHECK_FREQUENCY 4096
 
@@ -23,18 +24,17 @@ size_t perft_recursive(p_engine engine, size_t depth)
                 return 0;
         }
 
-        p_move buffer[218];
-        size_t move_count = generate_quiet_moves(engine->board, buffer);
-        move_count += generate_capture_moves(engine->board, buffer);
+        p_move move_buffer[218];
+        const size_t move_count = generate_moves(engine->board, ALL, move_buffer);
 
         size_t sum = 0;
         for (size_t move = 0; move < move_count; move++)
         {
-                const p_unmake data = make_move(engine->board, buffer[move]);
+                const p_unmake data = make_move(engine->board, move_buffer[move]);
 
                 sum += perft_recursive(engine, depth - 1);
 
-                unmake_move(engine->board, buffer[move], data);
+                unmake_move(engine->board, move_buffer[move], data);
 
                 if (stop_flag) {
                         return 0;
@@ -58,19 +58,18 @@ void perft(p_engine engine, size_t depth) // TODO
         nodes = 0;
         stop_flag = false;
 
-        p_move buffer[218];
-        size_t move_count = generate_quiet_moves(engine->board, buffer);
-        move_count += generate_capture_moves(engine->board, buffer);
+        p_move move_buffer[218];
+        const size_t move_count = generate_moves(engine->board, ALL, move_buffer);
 
         size_t sum = 0;
         for (size_t move = 0; move < move_count; move++)
         {
-                const p_unmake data = make_move(engine->board, buffer[move]);
+                const p_unmake data = make_move(engine->board, move_buffer[move]);
 
-                printf("%s: %zu\n", move_string(buffer[move]), perft_recursive(engine, depth - 1));
+                printf("%s: %zu\n", move_string(move_buffer[move]), perft_recursive(engine, depth - 1));
                 fflush(stdout);
 
-                unmake_move(engine->board, buffer[move], data);
+                unmake_move(engine->board, move_buffer[move], data);
         }
 
         printf("\nNodes searched: %zu\n", sum);

@@ -8,6 +8,8 @@
 struct p_board_struct {
         p_piece mailbox[64];
         p_bitboard bitboards[12];
+        p_bitboard occupied[2];
+        p_bitboard all_occupied;
 
         p_color stm;
 

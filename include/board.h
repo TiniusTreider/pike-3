@@ -2,6 +2,7 @@
 #define BOARD_H
 
 #include "move.h"
+#include "def.h"
 
 struct p_board_struct;
 typedef struct p_board_struct *p_board;

@@ -6,8 +6,11 @@
 
 #include <stddef.h>
 
-size_t generate_quiet_moves(p_board board, p_move *buffer);
-size_t generate_capture_moves(p_board board, p_move *buffer);
+typedef enum {
+        CAPTURE, QUIET, EVASION, ALL
+} p_move_type;
+
+size_t generate_moves(p_board board, p_move_type type, p_move *moves);
 
 #endif
 
