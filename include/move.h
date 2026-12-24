@@ -10,12 +10,12 @@
 typedef uint16_t p_move; // [ 15-10 from ][ 9-8 flags ][ 7-6 promotion ][ 5-0 to ]
 
 #define MOVE_FROM(MOVE) ((MOVE) >> 10)
-#define MOVE_FLAGS(MOVE) (((MOVE) & 0000001100000000) >> 8)
+#define MOVE_FLAG(MOVE) (((MOVE) & 0000001100000000) >> 8)
 #define MOVE_PROMOTION(MOVE) ((((MOVE) & 0b0000000011000000) >> 6) + KNIGHT)
 #define MOVE_TO(MOVE) ((MOVE) & 0b0000000000111111)
 
 #define NULL_MOVE 0b0000000000000000
-#define BUILD_MOVE(FROM, TO, FLAGS, PROMOTION) (((FROM) << 10) | (TO) | ((FLAGS) << 8) | ((PROMOTION) << 6))
+#define BUILD_MOVE(FROM, TO, FLAG, PROMOTION) (((FROM) << 10) | (TO) | ((FLAG) << 8) | ((PROMOTION) << 6))
 
 char *move_string(p_move move);
 

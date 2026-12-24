@@ -18,7 +18,7 @@ char *move_string(p_move move)
                 '1' + RANK_OF(MOVE_TO(move))
         );
 
-        if (MOVE_FLAGS(move) == MOVE_FLAG_PROMOTION) {
+        if (MOVE_FLAG(move) == MOVE_FLAG_PROMOTION) {
                 string[4] = PROMOTION_CHARS[MOVE_PROMOTION(move)];
                 string[5] = '\0';
         }

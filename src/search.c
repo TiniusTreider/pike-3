@@ -2,6 +2,7 @@
 #include "log.h"
 #include "engine.h"
 #include "engine-struct.h"
+#include "perft.h"
 
 void search(p_engine engine) // TODO
 {
@@ -23,7 +24,11 @@ void *search_pool(void *arg)
                         break;
                 }
 
-                search(engine);
+                if (engine->info.perft == 0) {
+                        search(engine);
+                } else {
+                        perft(engine);
+                }
         }
 
         return NULL;

@@ -4,6 +4,7 @@
 #include "helpers.h"
 #include "log.h"
 #include "wrappers.h"
+#include "error.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -202,22 +203,77 @@ void clean_board(p_board board)
         free(board);
 }
 
-p_unmake make_move(p_board board, p_move move) // TODO
+p_unmake make_move(p_board board, p_move move)
 {
-        LOG("make_move (stub)");
+        LOG("make_move (unfinished)");
 
-        (void)board;
-        (void)move;
-        return (p_unmake){ 0 };
+        const p_piece from = board->mailbox[MOVE_FROM(move)];
+        const p_piece to = board->mailbox[MOVE_TO(move)];
+
+        const p_unmake data = (p_unmake){
+                .captured = to,
+                .eps = board->eps
+        };
+
+        BITBOARD_REMOVE_BIT(board->bitboards[from], MOVE_FROM(move));
+        BITBOARD_ADD_BIT(board->bitboards[from], MOVE_TO(move));
+        if (to != EMPTY) {
+                BITBOARD_REMOVE_BIT(board->bitboards[to], MOVE_TO(move));
+        }
+        board->mailbox[MOVE_FROM(move)] = EMPTY;
+        board->mailbox[MOVE_TO(move)] = from;
+
+        switch (MOVE_FLAG(move)) {
+                case MOVE_FLAG_NORMAL: break;
+
+                case MOVE_FLAG_PROMOTION: {
+                        // TODO
+                } break;
+                case MOVE_FLAG_EN_PASSANT: {
+                        // TODO
+                } break;
+                case MOVE_FLAG_CASTLING: {
+                        // TODO
+                } break;
+
+                default: LOG("unknown move flag"); error(ERROR_GENERAL);
+        }
+
+        return data;
 }
 
-void unmake_move(p_board board, p_move move, p_unmake data) // TODO
+void unmake_move(p_board board, p_move move, p_unmake data)
 {
-        LOG("unmake_move (stub)");
+        LOG("unmake_move (unfinished)");
 
-        (void)board;
-        (void)move;
-        (void)data;
+        board->eps = data.eps;
+
+        switch (MOVE_FLAG(move)) {
+                case MOVE_FLAG_NORMAL: break;
+
+                case MOVE_FLAG_PROMOTION: {
+                        // TODO
+                } break;
+                case MOVE_FLAG_EN_PASSANT: {
+                        // TODO
+                } break;
+                case MOVE_FLAG_CASTLING: {
+                        // TODO
+                } break;
+
+                default: LOG("unknown move flag"); error(ERROR_GENERAL);
+        }
+
+        const p_piece from = board->mailbox[MOVE_TO(move)];
+        const p_piece to = data.captured;
+
+        board->mailbox[MOVE_TO(move)] = to;
+        board->mailbox[MOVE_FROM(move)] = from;
+        if (to != EMPTY) {
+                BITBOARD_ADD_BIT(board->bitboards[to], MOVE_TO(move));
+        }
+        BITBOARD_REMOVE_BIT(board->bitboards[from], MOVE_TO(move));
+        BITBOARD_ADD_BIT(board->bitboards[from], MOVE_FROM(move));
 }
 
 p_move parse_move(p_board board, char *string) // TODO

@@ -5,7 +5,6 @@
 #include "move.h"
 #include "uci.h"
 #include "wrappers.h"
-#include "perft.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -202,7 +201,7 @@ void position_function(p_engine engine) {
         unlock_mutex(&engine->lock);
 }
 
-#define GO_SPIN_COMMANDS X(wtime) X(btime) X(winc) X(binc) X(depth) X(nodes) X(movetime) // movestogo is ignored and mate is interpreted as depth, ponder and infinite are bools
+#define GO_SPIN_COMMANDS X(wtime) X(btime) X(winc) X(binc) X(depth) X(nodes) X(movetime) X(perft) // movestogo is ignored and mate is interpreted as depth, ponder and infinite are bools
 
 #define X(COMMAND) void go_##COMMAND##_function(p_engine engine) \
 { \
@@ -242,26 +241,6 @@ void go_infinite_function(p_engine engine)
         LOG("go_infinite_function");
 
         engine->info.infinite = true;
-}
-
-void go_perft_function(p_engine engine)
-{
-        LOG("go_perft_function");
-
-        const char *token = p_strtok_r(NULL, DELIM, &engine->parsing_ptr);
-        if (token == NULL) {
-                LOG("go_perft_function did not receive an argument");
-                return;
-        }
-
-        char *endptr;
-        const size_t depth = strtoull(token, &endptr, 0);
-        if (endptr == token) {
-                LOG("go_perft_function received unrecognized argument");
-                return;
-        }
-
-        perft(engine, depth);
 }
 
 static const struct { char *string; void (*function)(p_engine engine); } go_functions[] = {
@@ -305,11 +284,6 @@ void go_function(p_engine engine) {
                                 go_functions[i].function(engine);
                                 goto go_function_end;
                         }
-                }
-                if (strcmp(token, "perft") == 0) {
-                        go_perft_function(engine);
-                        unlock_mutex(&engine->lock);
-                        return;
                 }
                 LOG("go_function did not find token match");
 

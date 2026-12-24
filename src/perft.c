@@ -46,11 +46,11 @@ size_t perft_recursive(p_engine engine, size_t depth)
 
 #define PERFT_MAX_DEPTH 256
 
-void perft(p_engine engine, size_t depth) // TODO
+void perft(p_engine engine) // TODO
 {
         LOG("perft");
 
-        if (depth - 1 > PERFT_MAX_DEPTH) {
+        if (engine->info.perft - 1 > PERFT_MAX_DEPTH) {
                 LOG("perft received OOB depth");
                 return;
         }
@@ -66,7 +66,7 @@ void perft(p_engine engine, size_t depth) // TODO
         {
                 const p_unmake data = make_move(engine->board, move_buffer[move]);
 
-                printf("%s: %zu\n", move_string(move_buffer[move]), perft_recursive(engine, depth - 1));
+                printf("%s: %zu\n", move_string(move_buffer[move]), perft_recursive(engine, engine->info.perft - 1));
                 fflush(stdout);
 
                 unmake_move(engine->board, move_buffer[move], data);

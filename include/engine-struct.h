@@ -32,6 +32,7 @@ typedef struct {
         size_t depth;
         size_t nodes;
         size_t movetime;
+        size_t perft;
 
         atomic_bool ponderhit;
 } p_engine_info;

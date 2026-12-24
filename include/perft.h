@@ -5,7 +5,7 @@
 
 #include <stddef.h>
 
-void perft(p_engine engine, size_t depth);
+void perft(p_engine engine);
 
 #endif
 

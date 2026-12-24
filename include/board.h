@@ -16,7 +16,8 @@ void clean_board(p_board board);
 void set_board(p_board restrict board, char *restrict fen);
 
 typedef struct {
-        p_piece captured_piece;
+        p_piece captured;
+        p_square eps;
 } p_unmake;
 p_unmake make_move(p_board board, p_move move);
 void unmake_move(p_board board, p_move move, p_unmake data);
