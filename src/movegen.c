@@ -9,26 +9,30 @@ static inline size_t generate_quiet_moves(p_board board, p_move *moves)
 
         size_t move_count = 0;
 
-        //const p_bitboard friendly = board->occupied[board->stm];
-        //const p_bitboard enemy = board->occupied[!board->stm];
-
-        const p_square backward = board->stm == WHITE ? (p_square)(-8) : 8;
+        const int backward = board->stm == WHITE ? -8 : 8;
 
         LOG("generating pawn pushes");
 
         p_bitboard pawns = board->bitboards[PIECE_WITH(PAWN, board->stm)];
-        BITBOARD_REMOVE_MASK(pawns, RANK_1 | RANK_8);
-        p_bitboard pushed_pawns = board->stm == WHITE ? pawns >> 8 : pawns << 8;
+        p_bitboard pushed_pawns = board->stm == WHITE ? pawns << 8 : pawns >> 8;
         BITBOARD_REMOVE_MASK(pushed_pawns, board->all_occupied);
 
-        LOG_BITBOARD("pawns", pawns);
-        LOG_BITBOARD("pawns", pushed_pawns);
+        p_bitboard push_pawns = pushed_pawns & ~(RANK_1 | RANK_8);
+        while (push_pawns != 0ULL) {
+                const p_square square = CTZ(push_pawns);
+                BITBOARD_REMOVE_BIT(push_pawns, square);
 
-        while (pushed_pawns != 0ULL) {
-                const p_square square = CTZ(pushed_pawns);
-                BITBOARD_REMOVE_BIT(pushed_pawns, square);
+                moves[move_count++] = BUILD_MOVE(square + backward, square, MOVE_FLAG_NORMAL, KNIGHT);
+        }
 
-                moves[move_count++] = BUILD_MOVE(square + backward, square, MOVE_FLAG_NORMAL, 0);
+        p_bitboard promotion_pawns = pushed_pawns & (RANK_1 | RANK_8);
+        while (promotion_pawns != 0ULL) {
+                const p_square square = CTZ(promotion_pawns);
+                BITBOARD_REMOVE_BIT(promotion_pawns, square);
+
+                for (int i = 0; i < 4; i++) {
+                        moves[move_count++] = BUILD_MOVE(square + backward, square, MOVE_FLAG_PROMOTION, i);
+                }
         }
 
         return move_count;

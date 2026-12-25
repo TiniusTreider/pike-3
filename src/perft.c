@@ -2,6 +2,7 @@
 #include "log.h"
 #include "movegen.h"
 #include "engine-struct.h"
+#include "wrappers.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -46,17 +47,19 @@ size_t perft_recursive(p_engine engine, size_t depth)
 
 #define PERFT_MAX_DEPTH 256
 
-void perft(p_engine engine) // TODO
+size_t perft(p_engine engine) // TODO
 {
         LOG("perft");
 
         if (engine->info.perft - 1 > PERFT_MAX_DEPTH) {
                 LOG("perft received OOB depth");
-                return;
+                return 0;
         }
 
         nodes = 0;
         stop_flag = false;
+
+        const uint64_t before = get_time();
 
         p_move move_buffer[218];
         const size_t move_count = generate_moves(engine->board, ALL, move_buffer);
@@ -66,13 +69,24 @@ void perft(p_engine engine) // TODO
         {
                 const p_unmake data = make_move(engine->board, move_buffer[move]);
 
-                printf("%s: %zu\n", move_string(move_buffer[move]), perft_recursive(engine, engine->info.perft - 1));
+                const size_t count = perft_recursive(engine, engine->info.perft - 1);
+                printf("%s: %zu\n", move_string(move_buffer[move]), count);
                 fflush(stdout);
+                sum += count;
 
                 unmake_move(engine->board, move_buffer[move], data);
         }
 
-        printf("\nNodes searched: %zu\n", sum);
+        const uint64_t after = get_time();
+
+        size_t time = after - before;
+        if (time == 0) {
+                time = 1;
+        }
+        const size_t nps = sum * MS_IN_S / time;
+        printf("\nNodes searched: %zu\n\ninfo nodes %zu depth %zu time %zu nps %zu\n", sum, sum, engine->info.perft, time, nps);
         fflush(stdout);
+
+        return sum;
 }
 

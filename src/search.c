@@ -27,7 +27,7 @@ void *search_pool(void *arg)
                 if (engine->info.perft == 0) {
                         search(engine);
                 } else {
-                        perft(engine);
+                        (void)perft(engine);
                 }
         }
 

@@ -36,5 +36,9 @@ void wait_semaphore(p_semaphore *semaphore);
 
 char *p_strtok_r(char *string, char *delim, char **saveptr);
 
+size_t get_time(void);
+
+#define MS_IN_S 1000
+
 #endif
 

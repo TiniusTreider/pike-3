@@ -7,6 +7,7 @@
 #include "log.h"
 
 #include <string.h>
+#include <stdint.h>
 
 #ifdef _WIN32
 
@@ -136,9 +137,30 @@ char *p_strtok_r(char *string, char *delim, char **saveptr)
         return strtok_s(string, delim, saveptr);
 }
 
+uint64_t get_time(void)
+{
+        static LARGE_INTEGER frequency;
+        LARGE_INTEGER counter;
+
+        if (frequency.QuadPart == 0) {
+                if (!QueryPerformanceFrequency(&frequency)) {
+                        error(ERROR_ZERO_OUT);
+                }
+        }
+
+        if (QueryPerformanceCounter(&counter) == 0) {
+                error(ERROR_ZERO_OUT);
+        }
+
+        return (uint64_t)(
+                (counter.QuadPart * 1000ULL) / frequency.QuadPart
+        );
+}
+
 #else
 
 #include "errno.h"
+#include "time.h"
 
 void init_thread(p_thread *restrict thread, void *(*function)(void*), void *restrict arg)
 {
@@ -228,6 +250,15 @@ void wait_semaphore(p_semaphore *semaphore) {
 char *p_strtok_r(char *string, char *delim, char **saveptr)
 {
         return strtok_r(string, delim, saveptr);
+}
+
+uint64_t get_time(void)
+{
+        struct timespec ts;
+
+        clock_gettime(CLOCK_MONOTONIC, &ts);
+
+        return (uint64_t)ts.tv_sec * 1000ULL + (uint64_t)ts.tv_nsec / 1000000ULL;
 }
 
 #endif

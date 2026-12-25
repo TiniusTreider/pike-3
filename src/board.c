@@ -220,6 +220,14 @@ p_unmake make_move(p_board board, p_move move)
         if (to != EMPTY) {
                 BITBOARD_REMOVE_BIT(board->bitboards[to], MOVE_TO(move));
         }
+
+        BITBOARD_REMOVE_BIT(board->occupied[board->stm], MOVE_FROM(move));
+        BITBOARD_ADD_BIT(board->occupied[board->stm], MOVE_TO(move));
+        BITBOARD_REMOVE_BIT(board->occupied[!board->stm], MOVE_TO(move));
+
+        BITBOARD_REMOVE_BIT(board->all_occupied, MOVE_FROM(move));
+        BITBOARD_ADD_BIT(board->all_occupied, MOVE_TO(move));
+
         board->mailbox[MOVE_FROM(move)] = EMPTY;
         board->mailbox[MOVE_TO(move)] = from;
 
@@ -227,7 +235,11 @@ p_unmake make_move(p_board board, p_move move)
                 case MOVE_FLAG_NORMAL: break;
 
                 case MOVE_FLAG_PROMOTION: {
-                        // TODO
+                        const p_piece piece = PIECE_WITH(MOVE_PROMOTION(move), board->stm);
+
+                        BITBOARD_REMOVE_BIT(board->bitboards[from], MOVE_TO(move));
+                        BITBOARD_ADD_BIT(board->bitboards[piece], MOVE_TO(move));
+                        board->mailbox[MOVE_TO(move)] = piece;
                 } break;
                 case MOVE_FLAG_EN_PASSANT: {
                         // TODO
@@ -238,6 +250,8 @@ p_unmake make_move(p_board board, p_move move)
 
                 default: LOG("unknown move flag"); error(ERROR_GENERAL);
         }
+
+        board->stm ^= 1;
 
         return data;
 }
@@ -246,13 +260,24 @@ void unmake_move(p_board board, p_move move, p_unmake data)
 {
         LOG("unmake_move (unfinished)");
 
+        board->stm ^= 1;
+
         board->eps = data.eps;
+
+        p_piece from = board->mailbox[MOVE_TO(move)];
+        const p_piece to = data.captured;
 
         switch (MOVE_FLAG(move)) {
                 case MOVE_FLAG_NORMAL: break;
 
                 case MOVE_FLAG_PROMOTION: {
-                        // TODO
+                        from = PIECE_WITH(PAWN, board->stm);
+
+                        const p_piece piece = PIECE_WITH(MOVE_PROMOTION(move), board->stm);
+
+                        board->mailbox[MOVE_TO(move)] = from;
+                        BITBOARD_REMOVE_BIT(board->bitboards[piece], MOVE_TO(move));
+                        BITBOARD_ADD_BIT(board->bitboards[from], MOVE_TO(move));
                 } break;
                 case MOVE_FLAG_EN_PASSANT: {
                         // TODO
@@ -264,25 +289,61 @@ void unmake_move(p_board board, p_move move, p_unmake data)
                 default: LOG("unknown move flag"); error(ERROR_GENERAL);
         }
 
-        const p_piece from = board->mailbox[MOVE_TO(move)];
-        const p_piece to = data.captured;
-
         board->mailbox[MOVE_TO(move)] = to;
         board->mailbox[MOVE_FROM(move)] = from;
         if (to != EMPTY) {
                 BITBOARD_ADD_BIT(board->bitboards[to], MOVE_TO(move));
+
+                BITBOARD_ADD_BIT(board->all_occupied, MOVE_TO(move));
+
+                BITBOARD_ADD_BIT(board->occupied[!board->stm], MOVE_TO(move));
         }
+
+        BITBOARD_ADD_BIT(board->all_occupied, MOVE_FROM(move));
+
+        BITBOARD_REMOVE_BIT(board->occupied[board->stm], MOVE_TO(move));
+        BITBOARD_ADD_BIT(board->occupied[board->stm], MOVE_FROM(move));
+
         BITBOARD_REMOVE_BIT(board->bitboards[from], MOVE_TO(move));
         BITBOARD_ADD_BIT(board->bitboards[from], MOVE_FROM(move));
 }
 
+static inline p_square parse_square(char *string) {
+        return file_rank_square(string[0] - 'a', string[1] - '1');
+}
+
 p_move parse_move(p_board board, char *string) // TODO
 {
-        LOG("parse_move (stub)");
+        LOG("parse_move");
 
-        (void)board;
-        (void)string;
-        return NULL_MOVE;
+        const size_t size = strlen(string);
+        if (size != 4 && size != 5) {
+                LOG("parse_move received unrecognized input");
+                error(ERROR_GENERAL);
+        }
+
+        const p_square from = parse_square(string);
+        const p_square to = parse_square(string + 2);
+        uint8_t flag = MOVE_FLAG_NORMAL;
+        p_piece_type promotion = KNIGHT;
+
+        if (size == 5) {
+                flag = MOVE_FLAG_PROMOTION;
+                switch (string[4]) {
+                        case 'n': promotion = KNIGHT; break;
+                        case 'b': promotion = BISHOP; break;
+                        case 'r': promotion = ROOK; break;
+                        case 'q': promotion = QUEEN; break;
+
+                        default: LOG("parse_move received unrecognized promotion piece"); error(ERROR_GENERAL);
+                }
+        } else if (PIECE_OF(board->mailbox[from]) == PAWN && PIECE_OF(board->mailbox[to]) == EMPTY && FILE_OF(from) != FILE_OF(to)) {
+                flag = MOVE_FLAG_EN_PASSANT;
+        } else if (PIECE_OF(board->mailbox[from]) == KING && (p_square)(FILE_OF(from) - FILE_OF(to) + 1 > 2)) {
+                flag = MOVE_FLAG_CASTLING;
+        }
+
+        return BUILD_MOVE(from, to, flag, promotion);
 }
 
 bool is_move_legal(p_board board, p_move move) // TODO
