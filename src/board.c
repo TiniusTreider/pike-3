@@ -61,6 +61,9 @@ void set_board(p_board board, char *fen)
         {
                 board->bitboards[i] = 0ULL;
         }
+        board->occupied[0] = 0ULL;
+        board->occupied[1] = 0ULL;
+        board->all_occupied = 0ULL;
 
         size_t index = 0;
         for (p_square s = 0; s < 64; s++)
@@ -105,6 +108,8 @@ segment_1_loop:
 
                 board->mailbox[invert_square(s)] = piece;
                 BITBOARD_ADD_BIT(board->bitboards[piece], invert_square(s));
+                BITBOARD_ADD_BIT(board->occupied[COLOR_OF(piece)], invert_square(s));
+                BITBOARD_ADD_BIT(board->all_occupied, invert_square(s));
         }
 
         const char *segment_2 = p_strtok_r(NULL, DELIM, &strtok_ptr); // Side to move
