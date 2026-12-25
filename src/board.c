@@ -298,10 +298,9 @@ void unmake_move(p_board board, p_move move, p_unmake data)
         board->mailbox[MOVE_FROM(move)] = from;
         if (to != EMPTY) {
                 BITBOARD_ADD_BIT(board->bitboards[to], MOVE_TO(move));
-
-                BITBOARD_ADD_BIT(board->all_occupied, MOVE_TO(move));
-
                 BITBOARD_ADD_BIT(board->occupied[!board->stm], MOVE_TO(move));
+        } else {
+                BITBOARD_REMOVE_BIT(board->all_occupied, MOVE_TO(move));
         }
 
         BITBOARD_ADD_BIT(board->all_occupied, MOVE_FROM(move));

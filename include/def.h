@@ -36,22 +36,22 @@ typedef uint8_t p_rights;
 typedef uint8_t p_square;
 
 #define FILE_A 0x0101010101010101ULL
-#define FILE_B FILE_A >> 1
-#define FILE_C FILE_B >> 1
-#define FILE_D FILE_C >> 1
-#define FILE_E FILE_D >> 1
-#define FILE_F FILE_E >> 1
-#define FILE_G FILE_F >> 1
-#define FILE_H FILE_G >> 1
+#define FILE_B FILE_A << 1
+#define FILE_C FILE_B << 1
+#define FILE_D FILE_C << 1
+#define FILE_E FILE_D << 1
+#define FILE_F FILE_E << 1
+#define FILE_G FILE_F << 1
+#define FILE_H FILE_G << 1
 
 #define RANK_1 0xFFULL
-#define RANK_2 RANK_1 >> 8
-#define RANK_3 RANK_2 >> 8
-#define RANK_4 RANK_3 >> 8
-#define RANK_5 RANK_4 >> 8
-#define RANK_6 RANK_5 >> 8
-#define RANK_7 RANK_6 >> 8
-#define RANK_8 RANK_7 >> 8
+#define RANK_2 RANK_1 << 8
+#define RANK_3 RANK_2 << 8
+#define RANK_4 RANK_3 << 8
+#define RANK_5 RANK_4 << 8
+#define RANK_6 RANK_5 << 8
+#define RANK_7 RANK_6 << 8
+#define RANK_8 RANK_7 << 8
 
 #endif
 

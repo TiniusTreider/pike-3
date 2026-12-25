@@ -35,6 +35,16 @@ static inline size_t generate_quiet_moves(p_board board, p_move *moves)
                 }
         }
 
+        p_bitboard double_pushed_pawns = board->stm == WHITE ? (pushed_pawns & RANK_3) << 8 : (pushed_pawns & RANK_6) >> 8;
+        BITBOARD_REMOVE_MASK(double_pushed_pawns, board->all_occupied);
+
+        while (double_pushed_pawns != 0ULL) {
+                const p_square square = CTZ(double_pushed_pawns);
+                BITBOARD_REMOVE_BIT(double_pushed_pawns, square);
+
+                moves[move_count++] = BUILD_MOVE(square + backward * 2, square, MOVE_FLAG_NORMAL, KNIGHT);
+        }
+
         return move_count;
 }
 
