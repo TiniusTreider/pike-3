@@ -3,6 +3,7 @@
 #include "memory.h"
 #include "log.h"
 #include "search.h"
+#include "tables.h"
 
 #include <stddef.h>
 #include <stdlib.h>
@@ -23,12 +24,16 @@ p_engine init_engine(void)
         engine->info.kill = false;
         init_thread(&engine->worker, search_pool, (void*)engine);
 
+        init_magics();
+
         return engine;
 }
 
 void clean_engine(p_engine engine)
 {
         LOG("init_engine");
+
+        clean_magics();
 
         clean_thread(&engine->worker);
         clean_semaphore(&engine->task);
