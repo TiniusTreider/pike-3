@@ -360,6 +360,81 @@ bool is_move_legal(p_board board, p_move move) // TODO
         return true;
 }
 
+static constexpr char piece_characters[12] = { 'P', 'N', 'B', 'R', 'Q', 'K', 'p', 'n', 'b', 'r', 'q', 'k' };
+
+static inline void get_fen(p_board board, char *fen) // TODO just keep track of strlen
+{
+        fen[0] = '\0';
+        size_t length = 0;
+
+        bool is_empty = false;
+        size_t empty_count = 0;
+        for (p_square s = 0; s < 64; s++)
+        {
+                const p_square square = invert_square(s);
+                const p_piece piece = board->mailbox[square];
+
+                if (piece == EMPTY) {
+                        is_empty = true;
+                        empty_count++;
+                } else {
+                        if (is_empty) {
+                                sprintf(fen + length++, "%zu", empty_count);
+                                is_empty = false;
+                                empty_count = 0;
+                        }
+                        sprintf(fen + length++, "%c", piece_characters[piece]);
+                }
+
+                if (s % 8 == 7) {
+                        if (is_empty) {
+                                sprintf(fen + length++, "%zu", empty_count);
+                                is_empty = false;
+                                empty_count = 0;
+                        }
+                        if (s != 63) {
+                                sprintf(fen + length++, "/");
+                        }
+                }
+        }
+
+        if (board->stm == WHITE) {
+                sprintf(fen + length, " w ");
+                length += 3;
+        } else {
+                sprintf(fen + length, " b ");
+                length += 3;
+        }
+
+
+        if (board->castling_rights == 0) {
+                sprintf(fen + length++, "-");
+        } else {
+                if (board->castling_rights & RIGHTS_BK) {
+                        sprintf(fen + length++, "K");
+                }
+                if (board->castling_rights & RIGHTS_BK) {
+                        sprintf(fen + length++, "Q");
+                }
+                if (board->castling_rights & RIGHTS_BK) {
+                        sprintf(fen + length++, "k");
+                }
+                if (board->castling_rights & RIGHTS_BK) {
+                        sprintf(fen + length++, "q");
+                }
+        }
+
+        if (board->eps == NO_SQUARE) {
+                sprintf(fen + length, " - ");
+                length += 3;
+        } else {
+                sprintf(fen + length, " %c%c ", '1' + FILE_OF(board->eps), 'a' + RANK_OF(board->eps));
+                length += 4;
+        }
+
+        sprintf(fen + length, "%zu %zu", board->halfmoves, board->fullmoves);
+}
+
 static const char *piece_strings[6] = { "♟ ", "♞ ", "♝ ", "♜ ", "♛ ", "♚ " };
 
 #define LIGHT_SQUARE "\033[48;5;179m"
@@ -378,71 +453,6 @@ static inline void draw_square(p_piece piece, p_color square_color)
         }
 
         printf("%s\033[0m", piece_strings[PIECE_OF(piece)]);
-}
-
-static const char piece_characters[12] = { 'P', 'N', 'B', 'R', 'Q', 'K', 'p', 'n', 'b', 'r', 'q', 'k' };
-
-static inline void get_fen(p_board board, char *fen) // TODO just keep track of strlen
-{
-        fen[0] = '\0';
-
-        bool is_empty = false;
-        size_t empty_count = 0;
-        for (p_square s = 0; s < 64; s++)
-        {
-                const p_square square = invert_square(s);
-                const p_piece piece = board->mailbox[square];
-
-                if (piece == EMPTY) {
-                        is_empty = true;
-                        empty_count++;
-                } else {
-                        if (is_empty) {
-                                sprintf(fen + strlen(fen), "%zu", empty_count);
-                                is_empty = false;
-                                empty_count = 0;
-                        }
-                        sprintf(fen + strlen(fen), "%c", piece_characters[piece]);
-                }
-
-                if (s % 8 == 7) {
-                        if (is_empty) {
-                                sprintf(fen + strlen(fen), "%zu", empty_count);
-                                is_empty = false;
-                                empty_count = 0;
-                        }
-                        if (s != 63) {
-                                sprintf(fen + strlen(fen), "/");
-                        }
-                }
-        }
-
-        if (board->stm == WHITE) {
-                sprintf(fen + strlen(fen), " w ");
-        } else {
-                sprintf(fen + strlen(fen), " b ");
-        }
-
-        if (board->castling_rights & RIGHTS_BK) {
-                sprintf(fen + strlen(fen), "K");
-        }
-        if (board->castling_rights & RIGHTS_BK) {
-                sprintf(fen + strlen(fen), "Q");
-        }
-        if (board->castling_rights & RIGHTS_BK) {
-                sprintf(fen + strlen(fen), "k");
-        }
-        if (board->castling_rights & RIGHTS_BK) {
-                sprintf(fen + strlen(fen), "q");
-        }
-
-        if (board->eps == NO_SQUARE) {
-                sprintf(fen + strlen(fen), " - ");
-        } else {
-                sprintf(fen + strlen(fen), " %c%c ", '1' + FILE_OF(board->eps), 'a' + RANK_OF(board->eps));
-        }
-
-        sprintf(fen + strlen(fen), "%zu %zu", board->halfmoves, board->fullmoves);
 }
 
 void draw_board(p_board board)
