@@ -3,6 +3,7 @@
 #include "movegen.h"
 #include "engine-struct.h"
 #include "wrappers.h"
+#include "config.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -16,9 +17,13 @@ size_t perft_recursive(p_engine engine, size_t depth)
 {
         nodes++;
 
+#if !BULK_COUNT
+
         if (depth == 0) {
                 return 1;
         }
+
+#endif
 
         if (nodes % CHECK_FREQUENCY == 0 && engine->info.stop) {
                 stop_flag = true;
@@ -27,6 +32,14 @@ size_t perft_recursive(p_engine engine, size_t depth)
 
         p_move move_buffer[218];
         const size_t move_count = generate_moves(engine->board, ALL, move_buffer);
+
+#if BULK_COUNT
+
+        if (depth == 0) {
+                return move_count;
+        }
+
+#endif
 
         size_t sum = 0;
         for (size_t move = 0; move < move_count; move++)
@@ -69,7 +82,24 @@ size_t perft(p_engine engine) // TODO
         {
                 const p_unmake data = make_move(engine->board, move_buffer[move]);
 
-                const size_t count = perft_recursive(engine, engine->info.perft - 1);
+                size_t count;
+
+                if (engine->info.perft == 1) {
+                        count = 1;
+                } else {
+
+#if BULK_COUNT
+
+                count = perft_recursive(engine, engine->info.perft - 2);
+
+#else
+
+                count = perft_recursive(engine, engine->info.perft - 1);
+
+#endif
+
+                }
+
                 printf("%s: %zu\n", move_string(move_buffer[move]), count);
                 fflush(stdout);
                 sum += count;

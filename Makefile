@@ -1,6 +1,6 @@
 CC = gcc
 CDEFS =
-CLINKS = -lm
+CLINKS =
 CFLAGS = -Wall -Wextra -g -O3 -Iinclude -flto -std=c23
 
 sources = $(wildcard src/*.c)

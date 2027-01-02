@@ -46,7 +46,7 @@ void init_thread(p_thread *thread, void *(*function)(void *), void *arg)
 
         if (*thread == 0) {
                 free(args);
-                error(ERROR_ZERO_OUT);
+                ERROR(ERROR_ZERO_OUT);
         }
 }
 
@@ -55,11 +55,11 @@ void clean_thread(p_thread *thread)
         LOG("clean_thread");
 
         if (WaitForSingleObject(*thread, INFINITE) != WAIT_OBJECT_0) {
-                error(ERROR_GENERAL);
+                ERROR(ERROR_GENERAL);
         }
 
         if (CloseHandle(*thread) == 0) {
-                error(ERROR_ZERO_OUT);
+                ERROR(ERROR_ZERO_OUT);
         }
         *thread = NULL;
 }
@@ -69,7 +69,7 @@ void init_mutex(p_mutex *mutex)
         LOG("init_mutex");
 
         if (InitializeCriticalSectionEx(mutex, 0, 0) == 0) {
-                error(ERROR_ZERO_OUT);
+                ERROR(ERROR_ZERO_OUT);
         }
 }
 
@@ -100,7 +100,7 @@ void init_semaphore(p_semaphore *semaphore)
 
         *semaphore = CreateSemaphoreA(NULL, 0, LONG_MAX, NULL);
         if (*semaphore == 0) {
-                error(ERROR_ZERO_OUT);
+                ERROR(ERROR_ZERO_OUT);
         }
 }
 
@@ -109,7 +109,7 @@ void clean_semaphore(p_semaphore *semaphore)
         LOG("clean_semaphore");
 
         if (CloseHandle(*semaphore) == 0) {
-                error(ERROR_ZERO_OUT);
+                ERROR(ERROR_ZERO_OUT);
         }
         *semaphore = NULL;
 }
@@ -119,7 +119,7 @@ void post_semaphore(p_semaphore *semaphore)
         LOG("post_semaphore");
 
         if (ReleaseSemaphore(*semaphore, 1, NULL) == 0) {
-                error(ERROR_ZERO_OUT);
+                ERROR(ERROR_ZERO_OUT);
         }
 }
 
@@ -128,7 +128,7 @@ void wait_semaphore(p_semaphore *semaphore)
         LOG("wait_semaphore");
 
         if (WaitForSingleObject(*semaphore, INFINITE) != WAIT_OBJECT_0) {
-                error(ERROR_GENERAL);
+                ERROR(ERROR_GENERAL);
         }
 }
 
@@ -144,12 +144,12 @@ uint64_t get_time(void)
 
         if (frequency.QuadPart == 0) {
                 if (!QueryPerformanceFrequency(&frequency)) {
-                        error(ERROR_ZERO_OUT);
+                        ERROR(ERROR_ZERO_OUT);
                 }
         }
 
         if (QueryPerformanceCounter(&counter) == 0) {
-                error(ERROR_ZERO_OUT);
+                ERROR(ERROR_ZERO_OUT);
         }
 
         return (uint64_t)(
@@ -167,7 +167,7 @@ void init_thread(p_thread *restrict thread, void *(*function)(void*), void *rest
         LOG("init_thread");
 
         if (pthread_create(thread, NULL, function, arg) != 0) {
-                error(ERROR_NONZ_OUT);
+                ERROR(ERROR_NONZ_OUT);
         }
 }
 
@@ -176,7 +176,7 @@ void clean_thread(p_thread *thread)
         LOG("clean_thread");
 
         if (pthread_join(*thread, NULL) != 0) {
-                error(ERROR_NONZ_OUT);
+                ERROR(ERROR_NONZ_OUT);
         }
 }
 
@@ -184,7 +184,7 @@ void init_mutex(p_mutex *mutex) {
         LOG("init_mutex");
 
         if (pthread_mutex_init(mutex, NULL) != 0) {
-                error(ERROR_NONZ_OUT);
+                ERROR(ERROR_NONZ_OUT);
         }
 }
 
@@ -192,7 +192,7 @@ void clean_mutex(p_mutex *mutex) {
         LOG("clean_mutex");
 
         if (pthread_mutex_destroy(mutex) != 0) {
-                error(ERROR_NONZ_OUT);
+                ERROR(ERROR_NONZ_OUT);
         }
 }
 
@@ -200,7 +200,7 @@ void lock_mutex(p_mutex *mutex) {
         LOG("lock_mutex");
 
         if (pthread_mutex_lock(mutex) != 0) {
-                error(ERROR_NONZ_OUT);
+                ERROR(ERROR_NONZ_OUT);
         }
 }
 
@@ -208,7 +208,7 @@ void unlock_mutex(p_mutex *mutex) {
         LOG("unlock_mutex");
 
         if (pthread_mutex_unlock(mutex) != 0) {
-                error(ERROR_NONZ_OUT);
+                ERROR(ERROR_NONZ_OUT);
         }
 }
 
@@ -216,7 +216,7 @@ void init_semaphore(p_semaphore *semaphore) {
         LOG("init_semaphore");
 
         if (sem_init(semaphore, 0, 0) != 0) {
-                error(ERROR_NONZ_OUT);
+                ERROR(ERROR_NONZ_OUT);
         }
 }
 
@@ -224,7 +224,7 @@ void clean_semaphore(p_semaphore *semaphore) {
         LOG("clean_semaphore");
 
         if (sem_destroy(semaphore) != 0) {
-                error(ERROR_NONZ_OUT);
+                ERROR(ERROR_NONZ_OUT);
         }
 }
 
@@ -232,7 +232,7 @@ void post_semaphore(p_semaphore *semaphore) {
         LOG("post_semaphore");
 
         if (sem_post(semaphore) != 0) {
-                error(ERROR_NONZ_OUT);
+                ERROR(ERROR_NONZ_OUT);
         }
 }
 
@@ -242,7 +242,7 @@ void wait_semaphore(p_semaphore *semaphore) {
         while (sem_wait(semaphore) != 0)
         {
                 if (errno != EINTR) {
-                        error(ERROR_GENERAL);
+                        ERROR(ERROR_GENERAL);
                 }
         }
 }

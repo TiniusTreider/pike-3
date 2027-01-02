@@ -9,13 +9,15 @@ void *p_malloc(size_t size)
         LOG("p_malloc");
 
         if (size == 0) {
-                error(ERROR_ZERO_IN);
+                LOG("p_malloc received size 0");
+                ERROR(ERROR_ZERO_IN);
         }
 
         void *ptr = malloc(size);
 
         if (ptr == NULL) {
-                error(ERROR_NULL_OUT);
+                LOG("p_malloc received NULL");
+                ERROR(ERROR_NULL_OUT);
         }
 
         return ptr;
@@ -39,7 +41,8 @@ void *p_realloc(void *data, size_t size)
         void *ptr = realloc(data, size);
 
         if (ptr == NULL) {
-                error(ERROR_NULL_OUT);
+                LOG("p_realloc received NULL");
+                ERROR(ERROR_NULL_OUT);
         }
 
         return ptr;

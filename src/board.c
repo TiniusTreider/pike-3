@@ -5,6 +5,7 @@
 #include "log.h"
 #include "wrappers.h"
 #include "error.h"
+#include "config.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -208,6 +209,27 @@ void clean_board(p_board board)
         free(board);
 }
 
+#if LOG_MOVE_MAKING
+
+#define M_LOG(MESSAGE) LOG(MESSAGE)
+#define M_LOG_BITBOARD(BITBOARD) LOG_BITBOARD(BITBOARD)
+
+#else
+
+#define M_LOG(MESSAGE)
+#define M_LOG_BITBOARD(BITBOARD)
+
+#endif
+
+static constexpr int BEHIND[2] = { -8, 8 };
+
+#define LONG_CASTLE_MASK 0x0900000000000009
+#define SHORT_CASTLE_MASK 0xA0000000000000A0
+static constexpr p_square LONG_CASTLE_ROOK_BEFORE[2] = { 0, 56 };
+static constexpr p_square LONG_CASTLE_ROOK_AFTER[2] = { 3, 59 };
+static constexpr p_square SHORT_CASTLE_ROOK_BEFORE[2] = { 7, 63 };
+static constexpr p_square SHORT_CASTLE_ROOK_AFTER[2] = { 5, 61 };
+
 p_unmake make_move(p_board board, p_move move)
 {
         LOG("make_move (unfinished)");
@@ -247,13 +269,36 @@ p_unmake make_move(p_board board, p_move move)
                         board->mailbox[MOVE_TO(move)] = piece;
                 } break;
                 case MOVE_FLAG_EN_PASSANT: {
-                        // TODO
+                        const p_square square = board->eps + BEHIND[board->stm];
+                        const p_piece piece = PIECE_WITH(PAWN, !board->stm);
+
+                        BITBOARD_REMOVE_BIT(board->bitboards[piece], square);
+                        board->mailbox[square] = EMPTY;
                 } break;
                 case MOVE_FLAG_CASTLING: {
-                        // TODO
+
+#if CHESS960
+
+                        // TODO maybe
+
+#else
+                        const p_piece rook = PIECE_WITH(ROOK, board->stm);
+
+                        if (FILE_OF(MOVE_FROM(move)) > FILE_OF(MOVE_TO(move))) {
+                                board->bitboards[rook] ^= LONG_CASTLE_MASK;
+                                board->mailbox[LONG_CASTLE_ROOK_BEFORE[board->stm]] = EMPTY;
+                                board->mailbox[LONG_CASTLE_ROOK_AFTER[board->stm]] = rook;
+                        } else {
+                                board->bitboards[rook] ^= SHORT_CASTLE_MASK;
+                                board->mailbox[SHORT_CASTLE_ROOK_BEFORE[board->stm]] = EMPTY;
+                                board->mailbox[SHORT_CASTLE_ROOK_AFTER[board->stm]] = rook;
+                        }
+
+#endif
+
                 } break;
 
-                default: LOG("unknown move flag"); error(ERROR_GENERAL);
+                default: LOG("unknown move flag"); ERROR(ERROR_GENERAL);
         }
 
         board->stm ^= 1;
@@ -285,13 +330,37 @@ void unmake_move(p_board board, p_move move, p_unmake data)
                         BITBOARD_ADD_BIT(board->bitboards[from], MOVE_TO(move));
                 } break;
                 case MOVE_FLAG_EN_PASSANT: {
-                        // TODO
+                        const p_square square = board->eps + BEHIND[board->stm];
+                        const p_piece piece = PIECE_WITH(PAWN, !board->stm);
+
+                        board->mailbox[square] = piece;
+                        BITBOARD_ADD_BIT(board->bitboards[piece], square);
                 } break;
                 case MOVE_FLAG_CASTLING: {
-                        // TODO
+
+#if CHESS960
+
+                        //TODO maybe
+
+#else
+
+                        const p_piece rook = PIECE_WITH(ROOK, board->stm);
+
+                        if (FILE_OF(MOVE_FROM(move)) > FILE_OF(MOVE_TO(move))) {
+                                board->mailbox[LONG_CASTLE_ROOK_BEFORE[board->stm]] = rook;
+                                board->mailbox[LONG_CASTLE_ROOK_AFTER[board->stm]] = EMPTY;
+                                board->bitboards[rook] ^= LONG_CASTLE_MASK;
+                        } else {
+                                board->mailbox[SHORT_CASTLE_ROOK_BEFORE[board->stm]] = rook;
+                                board->mailbox[SHORT_CASTLE_ROOK_AFTER[board->stm]] = EMPTY;
+                                board->bitboards[rook] ^= SHORT_CASTLE_MASK;
+                        }
+
+#endif
+
                 } break;
 
-                default: LOG("unknown move flag"); error(ERROR_GENERAL);
+                default: LOG("unknown move flag"); ERROR(ERROR_GENERAL);
         }
 
         board->mailbox[MOVE_TO(move)] = to;
@@ -316,14 +385,14 @@ static inline p_square parse_square(char *string) {
         return file_rank_square(string[0] - 'a', string[1] - '1');
 }
 
-p_move parse_move(p_board board, char *string) // TODO
+p_move parse_move(p_board board, char *string)
 {
         LOG("parse_move");
 
         const size_t size = strlen(string);
         if (size != 4 && size != 5) {
                 LOG("parse_move received unrecognized input");
-                error(ERROR_GENERAL);
+                ERROR(ERROR_GENERAL);
         }
 
         const p_square from = parse_square(string);
@@ -339,7 +408,7 @@ p_move parse_move(p_board board, char *string) // TODO
                         case 'r': promotion = ROOK; break;
                         case 'q': promotion = QUEEN; break;
 
-                        default: LOG("parse_move received unrecognized promotion piece"); error(ERROR_GENERAL);
+                        default: LOG("parse_move received unrecognized promotion piece"); ERROR(ERROR_GENERAL);
                 }
         } else if (PIECE_OF(board->mailbox[from]) == PAWN && PIECE_OF(board->mailbox[to]) == EMPTY && FILE_OF(from) != FILE_OF(to)) {
                 flag = MOVE_FLAG_EN_PASSANT;
@@ -362,7 +431,7 @@ bool is_move_legal(p_board board, p_move move) // TODO
 
 static constexpr char piece_characters[12] = { 'P', 'N', 'B', 'R', 'Q', 'K', 'p', 'n', 'b', 'r', 'q', 'k' };
 
-static inline void get_fen(p_board board, char *fen) // TODO just keep track of strlen
+static inline void get_fen(p_board board, char *fen)
 {
         fen[0] = '\0';
         size_t length = 0;
